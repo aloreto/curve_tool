@@ -44,7 +44,51 @@ def getCurve_data(CurveShape=None):
     print(CurveShapeDict)
 
 
- 
- # testing commands   
-getKnots_data('testShape')     
-getCurve_data('testShape')
+def getControlCurves_fromSelection():
+
+    # this script is based on selection
+    # only objects that are curves are put into the list of control curves
+    selection = cmds.ls(selection=True, long=True) or []
+    control_curves = []
+
+    for obj in selection:
+
+        # if a nurbsCurve shape is selected, use its parent transform as the control
+        if cmds.nodeType(obj) == 'nurbsCurve':
+            parents = cmds.listRelatives(obj, parent=True, fullPath=True) or []
+            if not parents:
+                continue
+            obj = parents[0]
+
+        # the object has to be a curve (transform with a nurbsCurve shape)
+        curve_shapes = cmds.listRelatives(obj, shapes=True, type='nurbsCurve', fullPath=True) or []
+        if not curve_shapes:
+            continue
+
+        if obj not in control_curves:
+            control_curves.append(obj)
+
+    return control_curves
+
+
+def setGrowth_onControlCurves(value=10):
+
+    # run the loop on each curve inside the control curves list
+    control_curves = getControlCurves_fromSelection()
+
+    for curve in control_curves:
+
+        # try to find an attribute called "growth"
+        if cmds.attributeQuery('growth', node=curve, exists=True):
+            cmds.setAttr(curve + '.growth', value)
+        else:
+            # object has no growth attribute; pass and continue to the next
+            continue
+
+
+# set growth to 10 on selected control curves that have the attribute
+setGrowth_onControlCurves()
+
+# testing commands
+# getKnots_data('testShape')
+# getCurve_data('testShape')
