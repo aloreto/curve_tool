@@ -1,50 +1,27 @@
-import os
-import json
 from maya import cmds as cmds
-from maya import OpenMaya as om # this is the maya API library
-import re 
 
+# build a list of control curves from the current selection
+control_curves = []
 
-def getKnots_data(CurveShape=None):
+for obj in cmds.ls(selection=True) or []:
 
-    # creating an instance and a selection place holder
-    mObj = om.MObject()
-    sel = om.MSelectionList()
+    # the object has to be a curve to be put into the list of control curves
+    if cmds.nodeType(obj) == 'nurbsCurve':
+        parent = cmds.listRelatives(obj, parent=True)
+        control_curves.append(parent[0] if parent else obj)
+        continue
 
-    # adding the curveShape to the selection place holder of the instance
-    # get the dependent node to call functions
-    sel.add(CurveShape)
-    sel.getDependNode(0, mObj)
+    shapes = cmds.listRelatives(obj, shapes=True, type='nurbsCurve') or []
+    if shapes:
+        control_curves.append(obj)
 
-    # creating an instance of the NURBS class to operate with it
-    # creating an instance of the double array class which is a container with double precision floating numbers
-    curve_instance = om.MFnNurbsCurve(mObj)
-    knots_instance = om.MDoubleArray()
+# run the loop on each curve inside of that list
+for curve in control_curves:
 
-    # calling the getKnots method to find the knots data and filling the MDouble array container
-    # returning the result contained in the MDoubleArray container
-    curve_instance.getKnots(knots_instance)
-    return [knots_instance[i] for i in range(knots_instance.length())]   
-    
- 
-def getCurve_data(CurveShape=None):
-
-    CurveShapeDict = {
-                        'points':[],
-                        'knots':[],
-                        'form': cmds.getAttr(curveShape + '.form'),
-                        'degree': cmds.getAttr(curveShape + '.degree'),
-                        'colour': cmds.getAttr(curveShape + '.overrideColor'), }
-
-    CVs=cmds.getAttr(curve1 + '.cv[*]')
-
-    for i in range(CVs):
-        points.append(i)
-
-    print(CurveShapeDict)
-
-
- 
- # testing commands   
-getKnots_data('testShape')     
-getCurve_data('testShape')
+    # try to find an attribute called "growth"
+    if cmds.attributeQuery('growth', node=curve, exists=True):
+        cmds.setAttr(curve + '.growth', 10)
+    else:
+        # no growth attribute; pass that object and continue to the next
+        pass
+        continue
